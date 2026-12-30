@@ -241,7 +241,7 @@ function onFollow(user) { feed(`➕ <b>${esc(user.name)}</b> começou a seguir!`
 // ---------- CONEXÃO COM O SERVIDOR (server.js) ----------
 let ws;
 function connectWS() {
-  if (location.protocol === 'file:') { setStatus(false, 'Modo demonstração (abra pelo node server.js para usar na LIVE)'); return; }
+  if (location.protocol === 'file:' || location.hostname.endsWith('github.io')) { setStatus(false, 'Modo demonstração — para conectar na LIVE, rode o node server.js'); return; }
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);

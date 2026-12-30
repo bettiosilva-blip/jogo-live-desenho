@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Que desenho é esse? 🎨 — Jogo de LIVE</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f6f0e4; --ink: #151515; --orange: #ff6a1a; --green: #22c55e; --card: #fff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Montserrat', system-ui, sans-serif; background: #1b1b1b; color: var(--ink);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  /* Palco vertical 9:16 — perfeito para capturar no LIVE Studio */
+  #stage {
+    position: relative; width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9));
+    background: var(--bg); overflow: hidden; display: flex; flex-direction: column;
+    padding: 4.5% 5%; gap: 2%; font-size: calc(min(100vw, 56.25vh) / 28);
+  }
+  .box { background: var(--card); border: 0.22em solid var(--ink); border-radius: 1em; box-shadow: 0.35em 0.35em 0 var(--ink); }
+  .tag { display: inline-block; background: var(--ink); color: #fff; font-weight: 800; padding: 0.35em 0.8em; border-radius: 0.45em; }
+
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .round { display: flex; align-items: center; gap: 0.6em; font-weight: 900; font-size: 1.15em; }
+  .round .num { width: 2.3em; height: 2.3em; border-radius: 50%; background: var(--orange); color: #fff; display: grid; place-items: center; font-size: 1.1em; }
+  .timer { font-weight: 900; font-size: 1.5em; background: var(--ink); color: #fff; padding: 0.2em 0.6em; border-radius: 0.5em; min-width: 3.2em; text-align: center; }
+  .timer.low { background: #e11d48; animation: pulse 0.6s infinite alternate; }
+
+  #board { flex: 0 0 auto; padding: 4% 4% 5%; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.6em; }
+  #board h1 { font-weight: 900; font-size: 1.15em; white-space: nowrap; letter-spacing: 0.02em; }
+  #category { font-weight: 800; color: var(--orange); font-size: 0.95em; text-transform: uppercase; }
+  #emoji { font-size: 7em; line-height: 1.15; filter: drop-shadow(0 0.08em 0 rgba(0,0,0,.15)); animation: float 2.4s ease-in-out infinite; }
+  #word { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0.25em; min-height: 3em; font-size: var(--slot, 1.6em); width: 100%; }
+  .slot { width: 1.25em; height: 1.6em; border-bottom: 0.14em solid var(--ink); font-weight: 900; display: grid; place-items: center; }
+  .slot.space { border: none; width: 0.5em; }
+  .slot.show { animation: pop 0.45s ease; }
+  .slot.gift { color: var(--orange); }
+  #word.solved .slot { color: var(--green); border-color: var(--green); }
+  #solvedMark { font-size: 1.8em; display: none; }
+  #word.solved + #solvedMark { display: block; animation: pop .5s ease; }
+
+  .rules { display: flex; flex-direction: column; gap: 0.45em; }
+  .rules .tag { font-size: 0.85em; }
+  .rules .tag.o { background: var(--orange); }
+
+  #bottom { flex: 1 1 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 3%; min-height: 0; }
+  .panel { padding: 0.8em; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+  .panel h2 { font-weight: 900; font-size: 1em; margin-bottom: 0.5em; }
+  #ranking { list-style: none; display: flex; flex-direction: column; gap: 0.35em; }
+  #ranking li { display: flex; align-items: center; gap: 0.4em; font-weight: 800; font-size: 0.9em; }
+  #ranking li .pos { width: 1.6em; text-align: center; }
+  #ranking li .nm { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #ranking li .pt { color: var(--orange); }
+  #feed { list-style: none; display: flex; flex-direction: column; gap: 0.3em; overflow: hidden; flex: 1; justify-content: flex-start; }
+  #feed li { flex-shrink: 0; white-space: normal !important; font-size: 0.75em; font-weight: 600; padding: 0.35em 0.5em; border-radius: 0.45em; background: #f3efe7; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; animation: slide .3s ease; }
+  #feed li.win { background: var(--orange); color: #fff; font-weight: 800; }
+  #feed li.gift { background: var(--ink); color: #fff; }
+  #feed li b { font-weight: 800; }
+
+  /* Banner de acerto */
+  #banner { position: absolute; left: 5%; right: 5%; top: 64%; text-align: center; padding: 1em; background: var(--orange); color: #fff; font-weight: 900; font-size: 1.6em; border: 0.15em solid var(--ink); border-radius: 0.8em; box-shadow: 0.25em 0.25em 0 var(--ink); transform: scale(0); transition: transform .35s cubic-bezier(.3,1.6,.5,1); z-index: 5; }
+  #banner.on { transform: scale(1); }
+  #banner small { display: block; font-size: 0.55em; font-weight: 700; margin-top: .3em; }
+
+  /* Painel do streamer (escondido com a tecla H) */
+  #control { position: fixed; top: 10px; left: 10px; width: 290px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 12px; font-size: 13px; z-index: 20; box-shadow: 4px 4px 0 var(--ink); display: flex; flex-direction: column; gap: 8px; }
+  #control.hidden { display: none; }
+  #toggle { position: fixed; bottom: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; font-size: 20px; z-index: 21; opacity: .35; cursor: pointer; }
+  #toggle:hover, #toggle:active { opacity: 1; }
+  #control h3 { font-weight: 900; font-size: 14px; }
+  #control input, #control button { font: inherit; padding: 7px 9px; border: 2px solid var(--ink); border-radius: 8px; }
+  #control button { background: var(--orange); color: #fff; font-weight: 800; cursor: pointer; }
+  #control button.dark { background: var(--ink); }
+  #control .row { display: flex; gap: 6px; }
+  #control .row > * { flex: 1; min-width: 0; }
+  #control #status { font-weight: 700; font-size: 12px; padding: 6px 8px; border-radius: 8px; background: #fde68a; }
+  #control #status.ok { background: #bbf7d0; }
+  #control .hint { font-size: 11px; color: #555; }
+
+  .confetti { position: absolute; top: -5%; width: 0.7em; height: 1em; z-index: 6; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+  @keyframes pop { 0% { transform: scale(0.2); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  @keyframes float { 50% { transform: translateY(-0.08em) rotate(-3deg); } }
+  @keyframes pulse { to { transform: scale(1.08); } }
+  @keyframes slide { from { opacity: 0; transform: translateY(0.6em); } }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <header>
+      <div class="round"><span class="num" id="roundNum">1</span><span>RODADA</span></div>
+      <div class="timer" id="timer">60</div>
+    </header>
+
+    <section id="board" class="box">
+      <h1>QUE DESENHO É ESSE? 🎨</h1>
+      <div id="category">comida</div>
+      <div id="emoji">🍕</div>
+      <div id="word"></div>
+      <div id="solvedMark">✅</div>
+    </section>
+
+    <div class="rules">
+      <span class="tag">💬 Comente seu palpite = +100 pontos</span>
+      <span class="tag o">🎁 Presente revela uma letra</span>
+      <span class="tag">❤️ <span id="likeGoal">300</span> curtidas = dica grátis (<span id="likeCount">0</span>)</span>
+    </div>
+
+    <div id="bottom">
+      <div class="panel box"><h2>🏆 RANKING</h2><ol id="ranking"></ol></div>
+      <div class="panel box"><h2>💬 AO VIVO</h2><ul id="feed"></ul></div>
+    </div>
+
+    <div id="banner"></div>
+  </div>
+
+  <button id="toggle" title="Mostrar/esconder painel">⚙️</button>
+  <!-- Painel do streamer: aperte H para esconder/mostrar -->
+  <div id="control">
+    <h3>⚙️ Painel do streamer <span class="hint">(botão ⚙️ ou tecla H esconde)</span></h3>
+    <div id="status">Modo demonstração</div>
+    <div class="row">
+      <input id="username" placeholder="@seu_usuario" />
+      <button id="btnConnect">Conectar</button>
+    </div>
+    <h3>🧪 Testar sem LIVE</h3>
+    <div class="row">
+      <input id="fakeUser" placeholder="nome" value="bia" />
+      <input id="fakeMsg" placeholder="palpite" />
+    </div>
+    <div class="row">
+      <button id="btnChat" class="dark">💬 Comentar</button>
+      <button id="btnGift">🎁 Presente</button>
+    </div>
+    <div class="row">
+      <button id="btnSkip" class="dark">⏭ Pular palavra</button>
+      <button id="btnReset" class="dark">♻️ Zerar ranking</button>
+    </div>
+    <label class="hint"><input type="checkbox" id="autoBots" /> Bots de teste (simula a galera comentando)</label>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
